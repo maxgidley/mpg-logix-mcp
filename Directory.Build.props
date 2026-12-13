@@ -1,0 +1,15 @@
+<Project>
+  <!-- Single version source for every assembly; the server reads it back at runtime. -->
+  <PropertyGroup>
+    <Version>1.0.0</Version>
+    <!-- The release name, as logix_status reports it. -->
+    <InformationalVersion>1.00.00</InformationalVersion>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <!-- The Logix Designer SDK client version this machine has installed; install.ps1 passes the one it finds. -->
+    <RockwellSdkVersion Condition="'$(RockwellSdkVersion)' == ''">2.2.1109</RockwellSdkVersion>
+  </PropertyGroup>
+</Project>

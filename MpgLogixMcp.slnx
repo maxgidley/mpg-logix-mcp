@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MpgLogix.Core/MpgLogix.Core.csproj" />
+    <Project Path="src/MpgLogix.Server/MpgLogix.Server.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MpgLogix.Tests/MpgLogix.Tests.csproj" />
+  </Folder>
+</Solution>
