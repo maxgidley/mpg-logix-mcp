@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<RSLogix5000Content SchemaRevision="1.0" SoftwareRevision="36.06" TargetName="Sample_PLC" TargetType="Controller" ContainsContext="true" ExportDate="Sat Dec 12 19:00:00 2026" ExportOptions="References NoRawData L5KData DecoratedData Context ProductDefinedTypes IOTags">
+<Controller Use="Target" Name="Sample_PLC" ProcessorType="1756-L85E" MajorRev="36" MinorRev="11" CommPath="EmulateEthernet\127.0.0.1\Backplane\0" LastModifiedDate="Fri Jun 05 15:21:19 2026">
+<Description>
+<![CDATA[Sample controller for unit tests]]>
+</Description>
+<DataTypes>
+<DataType Name="Motor_UDT" Family="NoFamily" Class="User">
+<Description>
+<![CDATA[Simple motor]]>
+</Description>
+<Members>
+<Member Name="ZZZZZZZZZZMotor_UDT0" DataType="SINT" Dimension="0" Radix="Decimal" Hidden="true" ExternalAccess="Read/Write"/>
+<Member Name="Run" DataType="BIT" Dimension="0" Radix="Decimal" Hidden="false" Target="ZZZZZZZZZZMotor_UDT0" BitNumber="0" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[Run command]]>
+</Description>
+</Member>
+<Member Name="Speed" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write"/>
+<Member Name="Hist" DataType="DINT" Dimension="4" Radix="Decimal" Hidden="false" ExternalAccess="Read Only"/>
+</Members>
+</DataType>
+<DataType Name="ALARM_SET_CONTROL" Family="NoFamily" Class="ProductDefined">
+<Members>
+<Member Name="Control" DataType="DINT" Dimension="0" Radix="Decimal" Hidden="true" ExternalAccess="Read/Write"/>
+</Members>
+</DataType>
+</DataTypes>
+<Modules>
+<Module Name="Local" CatalogNumber="1756-L85E" Vendor="1" ProductType="14" ProductCode="168" Major="36" Minor="11" ParentModule="Local" ParentModPortId="1" Inhibited="false" MajorFault="true">
+<Ports>
+<Port Id="1" Address="0" Type="ICP" Upstream="false"><Bus Size="10"/></Port>
+<Port Id="2" Address="192.168.1.10" Type="Ethernet" Upstream="false"><Bus/></Port>
+</Ports>
+</Module>
+<Module Name="DI_Card" CatalogNumber="1756-IB16/A" Vendor="1" ProductType="7" ProductCode="10" Major="3" Minor="1" ParentModule="Local" ParentModPortId="1" Inhibited="false" MajorFault="false">
+<Description>
+<![CDATA[Digital inputs]]>
+</Description>
+<Ports>
+<Port Id="1" Address="3" Type="ICP" Upstream="true"/>
+</Ports>
+<Communications>
+<Connections>
+<Connection Name="StandardInput" RPI="20000" Type="Input"><InputTag ExternalAccess="Read/Write"/></Connection>
+</Connections>
+</Communications>
+</Module>
+<Module Name="Drive1" CatalogNumber="PowerFlex 525-EENET" Vendor="1" ProductType="143" ProductCode="9" Major="7" Minor="1" ParentModule="Local" ParentModPortId="2" Inhibited="true" MajorFault="false">
+<Ports>
+<Port Id="2" Address="192.168.1.50" Type="Ethernet" Upstream="true"/>
+</Ports>
+<Communications>
+<Connections>
+<Connection Name="Drive" RPI="20000" Type="InOut"><InputTag ExternalAccess="Read/Write"/><OutputTag ExternalAccess="Read/Write"/></Connection>
+</Connections>
+</Communications>
+</Module>
+<Module Name="Orphan" CatalogNumber="1756-OB16E/A" Vendor="1" ProductType="7" ProductCode="11" Major="3" Minor="1" ParentModule="Missing_Rack" ParentModPortId="1" Inhibited="false" MajorFault="false">
+<Ports>
+<Port Id="1" Address="5" Type="ICP" Upstream="true"/>
+</Ports>
+</Module>
+</Modules>
+<AddOnInstructionDefinitions>
+<AddOnInstructionDefinition Name="Valve_AOI" Revision="1.2" Vendor="Sample" ExecutePrescan="false" ExecutePostscan="false" ExecuteEnableInFalse="false">
+<Description>
+<![CDATA[Two-position valve]]>
+</Description>
+<RevisionNote>
+<![CDATA[Added timeout]]>
+</RevisionNote>
+<Parameters>
+<Parameter Name="EnableIn" TagType="Base" DataType="BOOL" Usage="Input" Radix="Decimal" Required="false" Visible="false" ExternalAccess="Read Only"/>
+<Parameter Name="Cmd" TagType="Base" DataType="BOOL" Usage="Input" Radix="Decimal" Required="true" Visible="true" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[Open command]]>
+</Description>
+<DefaultData Format="Decorated">
+<DataValue DataType="BOOL" Radix="Decimal" Value="0"/>
+</DefaultData>
+</Parameter>
+<Parameter Name="Open" TagType="Base" DataType="BOOL" Usage="Output" Radix="Decimal" Required="false" Visible="true" ExternalAccess="Read Only"/>
+</Parameters>
+<LocalTags>
+<LocalTag Name="Tmr" DataType="TIMER" ExternalAccess="None"/>
+</LocalTags>
+<Routines>
+<Routine Name="Logic" Type="RLL">
+<RLLContent>
+<Rung Number="0" Type="N">
+<Comment>
+<![CDATA[Open when commanded]]>
+</Comment>
+<Text>
+<![CDATA[XIC(Cmd)OTE(Open);]]>
+</Text>
+</Rung>
+</RLLContent>
+</Routine>
+</Routines>
+</AddOnInstructionDefinition>
+<AddOnInstructionDefinition Name="Secret_AOI" Revision="1.0">
+<Parameters>
+<Parameter Name="EnableIn" TagType="Base" DataType="BOOL" Usage="Input" Required="false" Visible="false"/>
+</Parameters>
+<EncodedData EncryptionConfig="8">AAAA</EncodedData>
+</AddOnInstructionDefinition>
+<EncodedData EncodedType="AddOnInstructionDefinition" Name="Lib_AOI" Revision="3.2" Vendor="Sample" EncryptionConfig="9">
+<Parameters>
+<Parameter Name="EnableIn" TagType="Base" DataType="BOOL" Usage="Input" Radix="Decimal" Required="false" Visible="false" ExternalAccess="Read Only"/>
+<Parameter Name="Ref_Module" TagType="Base" DataType="MODULE" Usage="InOut" Required="true" Visible="true"/>
+</Parameters>
+<Data>ZZZZ</Data>
+</EncodedData>
+</AddOnInstructionDefinitions>
+<Tags>
+<Tag Name="Counter" TagType="Base" DataType="DINT" Radix="Decimal" Constant="false" ExternalAccess="Read/Write">
+<Description>
+<![CDATA[Cycle counter]]>
+</Description>
+<Data Format="L5K">
+<![CDATA[42]]>
+</Data>
+<Data Format="Decorated">
+<DataValue DataType="DINT" Radix="Decimal" Value="42"/>
+</Data>
+</Tag>
+<Tag Name="Motor1" TagType="Base" DataType="Motor_UDT" Constant="false" ExternalAccess="Read/Write">
+<Data Format="Decorated">
+<Structure DataType="Motor_UDT">
+<DataValueMember Name="Run" DataType="BOOL" Value="1"/>
+<DataValueMember Name="Speed" DataType="REAL" Radix="Float" Value="12.5"/>
+<ArrayMember Name="Hist" DataType="DINT" Dimensions="4" Radix="Decimal">
+<Element Index="[0]" Value="1"/>
+<Element Index="[1]" Value="2"/>
+<Element Index="[2]" Value="3"/>
+<Element Index="[3]" Value="4"/>
+</ArrayMember>
+</Structure>
+</Data>
+</Tag>
+<Tag Name="Motor1_Run" TagType="Alias" AliasFor="Motor1.Run" Radix="Decimal" ExternalAccess="Read/Write"/>
+<Tag Name="Banner" TagType="Base" DataType="STRING" Constant="false" ExternalAccess="Read/Write">
+<Data Format="Decorated">
+<Structure DataType="STRING">
+<DataValueMember Name="LEN" DataType="DINT" Radix="Decimal" Value="5"/>
+<DataValueMember Name="DATA" DataType="STRING" Radix="ASCII">
+<![CDATA['Hello']]>
+</DataValueMember>
+</Structure>
+</Data>
+</Tag>
+</Tags>
+<Programs>
+<Program Name="MainProgram" TestEdits="false" MainRoutineName="MainRoutine" Disabled="false" UseAsFolder="false">
+<Tags>
+<Tag Name="LocalFlag" TagType="Base" DataType="BOOL" Radix="Decimal" ExternalAccess="Read/Write">
+<Data Format="Decorated">
+<DataValue DataType="BOOL" Radix="Decimal" Value="0"/>
+</Data>
+</Tag>
+<Tag Name="Counter" TagType="Base" DataType="INT" Radix="Decimal" ExternalAccess="Read/Write"/>
+</Tags>
+<Routines>
+<Routine Name="MainRoutine" Type="RLL">
+<RLLContent>
+<Rung Number="0" Type="N">
+<Comment>
+<![CDATA[Start the motor]]>
+</Comment>
+<Text>
+<![CDATA[XIC(LocalFlag)OTE(Motor1.Run);]]>
+</Text>
+</Rung>
+<Rung Number="1" Type="N">
+<Text>
+<![CDATA[JSR(Calc,0);]]>
+</Text>
+</Rung>
+<Rung Number="2" Type="N">
+<Text>
+<![CDATA[NOP();]]>
+</Text>
+</Rung>
+</RLLContent>
+</Routine>
+<Routine Name="Calc" Type="ST">
+<Description>
+<![CDATA[Speed calc]]>
+</Description>
+<STContent>
+<Line Number="0">
+<![CDATA[Motor1.Speed := Motor1.Speed + 1.0;]]>
+</Line>
+<Line Number="1">
+<![CDATA[Counter := Counter + 1;]]>
+</Line>
+</STContent>
+</Routine>
+<Routine Name="Hidden" Type="RLL">
+<EncodedData EncryptionConfig="8">AAAA</EncodedData>
+</Routine>
+</Routines>
+</Program>
+<Program Name="Spare" TestEdits="false" MainRoutineName="MainRoutine" Disabled="true" UseAsFolder="false">
+<Routines>
+<Routine Name="MainRoutine" Type="FBD"/>
+</Routines>
+</Program>
+</Programs>
+<Tasks>
+<Task Name="MainTask" Type="CONTINUOUS" Priority="10" Watchdog="500" DisableUpdateOutputs="false" InhibitTask="false">
+<ScheduledPrograms>
+<ScheduledProgram Name="MainProgram"/>
+</ScheduledPrograms>
+</Task>
+<Task Name="Fast" Type="PERIODIC" Rate="10" Priority="5" Watchdog="100" InhibitTask="true"/>
+</Tasks>
+</Controller>
+</RSLogix5000Content>
