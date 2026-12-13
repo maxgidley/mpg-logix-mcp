@@ -1,0 +1,27 @@
+bin/
+obj/
+*.user
+.vs/
+.vscode/
+TestResults/
+*.binlog
+publish/
+dist/
+
+# Rockwell Automation binaries are licensed per machine and must never be committed.
+# Each machine restores them from its own Studio 5000 / Logix Designer SDK install.
+*.nupkg
+*.snupkg
+RockwellAutomation*.dll
+LdSdk*.dll
+LdSdk*.exe
+
+# Logix project files: work on copies outside the repo, never commit customer projects.
+*.ACD
+*.acd
+*.L5X
+*.l5x
+*.L5K
+*.l5k
+*.BAK*
+!tests/**/fixtures/**/*.L5X
