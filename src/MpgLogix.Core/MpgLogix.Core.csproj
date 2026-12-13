@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Pure .NET: L5X model, planners, editors, settings. No Rockwell references,
+    so everything here can be unit-tested without Studio 5000.
+  -->
+  <PropertyGroup>
+    <RootNamespace>MpgLogix.Core</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="L5Sharp" Version="7.6.2" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="MpgLogix.Tests" />
+  </ItemGroup>
+</Project>
