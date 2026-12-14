@@ -17,6 +17,9 @@ With it Claude can:
 Everything that changes a controller is off until you turn it on, and the riskiest steps take a confirmation (see
 [Safety](#safety)).
 
+**New to this?** The [Quick Start Guide (PDF)](docs/Quick_Start_MPG_Logix_MCP.pdf) walks through installing the
+SDK, running the installer and connecting Claude, step by step.
+
 ## Requirements
 
 - Windows x64
