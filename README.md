@@ -25,7 +25,9 @@ SDK, running the installer and connecting Claude, step by step.
 - Windows x64
 - A licensed **Studio 5000 Logix Designer**, v31 or later (the SDK works with v31 and later; building a project
   needs v37 or later)
-- The **Logix Designer SDK**, which installs the `LdSdkService` service and the client package
+- The **Logix Designer SDK 2.02.00**, from Rockwell's Product Compatibility and Download Center (search "SDK").
+  It installs the `LdSdkService` service and the client package
+  `RockwellAutomation.LogixDesigner.CSClient.2.2.1109.nupkg` (2.2.1109 is the package version of SDK 2.02.00)
 - **.NET 10 SDK** ([download](https://dotnet.microsoft.com/download/dotnet/10.0))
 - **Claude Code** or **Claude Desktop**
 - For online work without real hardware: **FactoryTalk Logix Echo**
