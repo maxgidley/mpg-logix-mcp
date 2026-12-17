@@ -1,7 +1,6 @@
 using System.ComponentModel;
 using System.Reflection;
 using System.Runtime.Versioning;
-using System.ServiceProcess;
 using Microsoft.Win32;
 using ModelContextProtocol.Server;
 using MpgLogix.Core;
@@ -53,11 +52,11 @@ public static class StatusTool
         var notes = new List<string>();
         var installed = LogixInstall.InstalledMajorRevisions();
         var usable = installed.Where(v => v >= LogixInstall.MinSdkMajorRevision).ToList();
-        var service = ServiceState(LogixInstall.SdkServiceName);
+        var service = SdkService.State();
 
         if (installed.Count == 0) notes.Add("No Logix Designer version folders found under " + LogixInstall.LogixDesignerDirectory + ".");
         else if (usable.Count == 0) notes.Add("No installed Logix Designer version is v31 or later, so the SDK cannot open or create projects.");
-        if (service != "Running") notes.Add($"The {LogixInstall.SdkServiceName} service is {service}; the SDK needs it running.");
+        if (SdkService.Advice(service) is { } advice) notes.Add(advice);
 
         SdkCheck? check = null;
         if (checkSdk)
@@ -101,23 +100,6 @@ public static class StatusTool
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             return new SdkCheck(false, major, null, sw.ElapsedMilliseconds, ex.GetType().Name + ": " + ex.Message);
-        }
-    }
-
-    private static string ServiceState(string name)
-    {
-        try
-        {
-            using var sc = new ServiceController(name);
-            return sc.Status.ToString();
-        }
-        catch (InvalidOperationException)
-        {
-            return "NotInstalled";
-        }
-        catch (Exception ex)
-        {
-            return "Unknown (" + ex.GetType().Name + ")";
         }
     }
 
