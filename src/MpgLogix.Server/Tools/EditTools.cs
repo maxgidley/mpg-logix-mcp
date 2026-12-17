@@ -224,7 +224,7 @@ public static class EditTools
         {
             var visible = s.Reader.TagNamesVisibleTo(prog.Name);
             foreach (var t in tags ?? []) visible.Add(t.Name);
-            var scope = new RungScope(visible, s.Reader.AoiNames(), s.Reader.RoutineNames(prog.Name));
+            var scope = new RungScope(visible, s.Reader.AoiNames(), s.Reader.RoutineNames(prog.Name), s.Reader.AoiOperandCounts());
             var problems = new List<string>();
             for (var i = 0; i < newRungs.Count; i++)
             {
@@ -235,11 +235,14 @@ public static class EditTools
                 if (check.UnknownInstructions.Count > 0) parts.Add("unknown instruction(s) " + string.Join(", ", check.UnknownInstructions));
                 if (check.UnknownTags.Count > 0) parts.Add("tag(s) that do not exist " + string.Join(", ", check.UnknownTags));
                 if (check.UnknownRoutines.Count > 0) parts.Add($"JSR to routine(s) not in {prog.Name}: " + string.Join(", ", check.UnknownRoutines));
+                if (check.OperandProblems is { Count: > 0 } operandProblems) parts.Add(string.Join("; ", operandProblems));
                 problems.Add($"rung {i} of the edit: {string.Join("; ", parts)}");
             }
             if (problems.Count > 0)
-                throw new ToolException("The rungs refer to things the project does not have: " + string.Join(" | ", problems) +
+                throw new ToolException("The rungs refer to things the project does not have, or call an AOI with the wrong operands: " +
+                    string.Join(" | ", problems) +
                     ". Add missing tags to 'tags' (with their data types), create routines with logix_add_routine, " +
+                    "give each AOI call its instance tag and every required parameter (logix_get_aoi lists them), " +
                     "or pass allowUnknown=true to import anyway. Nothing was changed.");
         }
 
