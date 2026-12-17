@@ -17,10 +17,12 @@ public sealed record CloseProjectResult(string? Closed, string Message);
 public static class ProjectTools
 {
     [McpServerTool(Name = "logix_open_project")]
-    [Description("Opens a Logix Designer project (.ACD or .L5X) for browsing and editing. The file is copied to a " +
-                 "private working copy first; the original is never changed. A .ACD opens in the Logix Designer SDK, " +
-                 "which takes about a minute; the session then stays open for later calls. A .L5X opens as a file in " +
-                 "seconds. Opening a project closes the one open before.")]
+    [Description("Opens a Logix Designer project (.ACD or .L5X) for browsing and editing. Open the file the engineer " +
+                 "names, as it is: do not convert a .ACD to .L5X first. Converting needs the same SDK load, and a .L5X " +
+                 "session cannot build, go online or download. The file is copied to a private working copy first; the " +
+                 "original is never changed. Expect a .ACD to take about a minute to open in the Logix Designer SDK; the " +
+                 "session then stays open, so later calls are quick. A .L5X opens as a file in seconds. If a .ACD fails " +
+                 "to open, tell the engineer why instead of switching to .L5X. Opening a project closes the one open before.")]
     public static async Task<OpenProjectResult> OpenProject(
         ProjectSessions sessions,
         IProgress<ProgressNotificationValue> progress,

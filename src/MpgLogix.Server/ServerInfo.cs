@@ -17,6 +17,10 @@ internal static class ServerInfo
         projects through the Logix Designer SDK (v31 and later).
         Start with logix_status to check the SDK service, the installed Logix Designer versions
         and which controller actions this server allows.
+        Open the project file the engineer names, as it is. Do not convert a .ACD to .L5X to
+        save time: it needs the same SDK load, and an .L5X session cannot build, go online or
+        download. If a .ACD fails to open, report why (for example a stopped LdSdkService)
+        rather than switching to .L5X.
         Projects are always opened from a working copy; the original file is never changed
         unless the engineer asks to overwrite it. Edits stay in the working copy until
         logix_save_project.
