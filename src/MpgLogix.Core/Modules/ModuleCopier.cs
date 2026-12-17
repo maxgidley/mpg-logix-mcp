@@ -119,6 +119,8 @@ public static class ModuleCopier
             var copies = subtree.Select(m => m == top ? copyTop : new XElement(m)).ToList();
             foreach (var c in copies)
             {
+                Identity.Forget(c); // a copy gets its own DataExchangeId from Logix; a shared one breaks v37+ imports
+
                 if (c.Attr("Name") is { } own) c.SetAttributeValue("Name", rename[own]);
                 if (c != copyTop && c.Attr("ParentModule") is { } pm && rename.TryGetValue(pm, out var renamedParent))
                     c.SetAttributeValue("ParentModule", renamedParent);

@@ -96,6 +96,33 @@ public sealed class ProjectSession : IAsyncDisposable
     /// Opens the working copy in the SDK when it is not yet (an L5X project). The browse export then comes from the
     /// SDK too, so it matches what later edits change.
     /// </summary>
+    /// <summary>
+    /// When an .L5X failed to import, the SDK gives no reason. Say what can be found in the file itself: components that
+    /// share a DataExchangeId (left by copying modules in an older version of this server) and the version it is for.
+    /// </summary>
+    private string ImportHint(Exception ex)
+    {
+        if (!WorkingFile.EndsWith(".L5X", StringComparison.OrdinalIgnoreCase) ||
+            !SdkErrors.Describe(ex).Contains("IMPORT_ABORTED", StringComparison.OrdinalIgnoreCase)) return "";
+        try
+        {
+            var root = L5xText.Load(WorkingFile).Root!;
+            var hints = new List<string>();
+            var dups = Identity.Duplicates(root);
+            if (dups.Count > 0)
+                hints.Add($"{dups.Count} DataExchangeId(s) are used by more than one component, which Logix Designer v37+ refuses " +
+                          $"(e.g. {string.Join(" and ", dups[0].Names)}). Remove the DataExchangeId attributes of the copies (or all of " +
+                          "them: Logix assigns new ones) and open the file again.");
+            if (root.Attr("SoftwareRevision") is { } rev)
+                hints.Add($"The file is for Logix Designer {rev}; that major version must be installed.");
+            return hints.Count > 0 ? " " + string.Join(" ", hints) : "";
+        }
+        catch (Exception)
+        {
+            return "";
+        }
+    }
+
     public async Task<LogixProject> EnsureSdkAsync(Action<string>? progress, CancellationToken ct)
     {
         if (Sdk is { } open) return open;
@@ -107,7 +134,7 @@ public sealed class ProjectSession : IAsyncDisposable
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            throw new ToolException($"The Logix Designer SDK could not open '{Name}': {SdkErrors.Describe(ex)}", ex);
+            throw new ToolException($"The Logix Designer SDK could not open '{Name}': {SdkErrors.Describe(ex)}{ImportHint(ex)}", ex);
         }
         ExportPath = Path.Combine(WorkFolder, Path.GetFileNameWithoutExtension(WorkingFile) + ".export.L5X");
         await RefreshAsync(ct).ConfigureAwait(false);

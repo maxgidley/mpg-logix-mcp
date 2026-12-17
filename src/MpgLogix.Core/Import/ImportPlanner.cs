@@ -70,6 +70,9 @@ public static class ImportPlanner
         {
             t.SetAttributeValue("Name", name);
             doc.Root.SetAttributeValue("TargetName", name);
+            // A renamed copy must not share the original's identity: Logix Designer v37+ refuses a project in which two
+            // components have the same DataExchangeId. Without one, Logix gives the copy its own.
+            Identity.Forget(t);
         }
 
         // The program a routine or program-scope tag goes into, and the program context renamed to it.

@@ -177,6 +177,20 @@ public class AoiTests
     }
 
     [Fact]
+    public void Import_under_a_new_name_drops_the_DataExchangeId()
+    {
+        // A renamed copy beside its original must not share the original's identity (v37+ refuses the project).
+        var reader = new ProjectReader(Fixture());
+        var file = Export("DataType", "Motor_UDT", Content(new XElement("DataTypes", new XAttribute("Use", "Context"),
+            new XElement("DataType", new XAttribute("Use", "Target"), new XAttribute("Name", "Motor_UDT"),
+                new XAttribute("DataExchangeId", "{11111111-1111-1111-1111-111111111111}")))));
+        var renamed = ImportPlanner.Plan(file, reader, new ImportOptions(NewName: "Motor2_UDT"));
+        Assert.Null(renamed.Document!.Descendants("DataType").Single().Attribute("DataExchangeId"));
+        var replaced = ImportPlanner.Plan(file, reader, new ImportOptions(Overwrite: true));
+        Assert.NotNull(replaced.Document!.Descendants("DataType").Single().Attribute("DataExchangeId")); // same component: kept
+    }
+
+    [Fact]
     public void Import_routine_into_a_chosen_program()
     {
         var reader = new ProjectReader(Fixture());

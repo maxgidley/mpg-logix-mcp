@@ -217,6 +217,32 @@ public class ModuleTests
     }
 
     [Fact]
+    public void Copies_do_not_keep_the_originals_DataExchangeId()
+    {
+        // Logix Designer v37+ refuses a project file in which two modules share a DataExchangeId.
+        var source = Source.Select(m => new XElement(m)).ToArray();
+        foreach (var m in source) m.SetAttributeValue("DataExchangeId", "{" + Guid.NewGuid() + "}");
+        source[1].Element("Communications")!.Add(new XElement("Tag", new XAttribute("DataExchangeId", "{11111111-1111-1111-1111-111111111111}")));
+
+        var plan = ModuleCopier.Plan(source, [new CopyRequest("RIO1", "RIO2", IpAddress: "192.168.1.41")], true, Project);
+        Assert.True(plan.Ok, plan.Refusal);
+        Assert.All(plan.Modules, m => Assert.Empty(m.DescendantsAndSelf().Where(e => e.Attribute("DataExchangeId") is not null)));
+        Assert.NotNull(source[1].Attribute("DataExchangeId")); // the source keeps its own
+    }
+
+    [Fact]
+    public void Duplicate_DataExchangeIds_are_found()
+    {
+        var root = XElement.Parse("""
+            <Modules>
+              <Module Name="A" DataExchangeId="{AAAA}"/><Module Name="B" DataExchangeId="{aaaa}"/><Module Name="C" DataExchangeId="{CCCC}"/>
+            </Modules>
+            """);
+        var dup = Assert.Single(Identity.Duplicates(root));
+        Assert.Equal(["Module A", "Module B"], dup.Names);
+    }
+
+    [Fact]
     public void Copy_checks_names_addresses_and_slots()
     {
         Assert.Contains("already exists here", ModuleCopier.Plan(Source, [new CopyRequest("RIO1", "VFD1", IpAddress: "192.168.1.41")], true, Project).Refusal);
