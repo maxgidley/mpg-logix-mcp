@@ -78,4 +78,35 @@ public class RungCheckerTests
         Assert.Equal(["Manual"], RungChecker.Check("DCS(Manual,Emergency Stop,Complementary,500,Manual,Manual,ChA,ChB,Status,Reset);", Safety).UnknownTags);
         Assert.Equal(["Manual"], RungChecker.Check("XIC(Manual)OTE(Reset);", Safety).UnknownTags);
     }
+
+    [Fact]
+    public void Safety_gate_is_a_dcs_choice() =>
+        Assert.True(RungChecker.Check("DCS(EStop,SAFETY GATE,EQUIVALENT - ACTIVE HIGH,100,AUTOMATIC,AUTOMATIC,ChA,ChB,Status,Reset);", Safety).Ok);
+
+    private static readonly RungScope Phase = new(
+        new HashSet<string>(["Phase1", "Result", "Go", "Ctl", "List", "Code", "Data"], StringComparer.OrdinalIgnoreCase),
+        new HashSet<string>(StringComparer.OrdinalIgnoreCase), new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+
+    [Theory]
+    [InlineData("XIC(Go)PCMD(Phase1,Start,Result);")]
+    [InlineData("PCMD(Phase1,Hold,Result)PCMD(Phase1,Restart,Result)PCMD(Phase1,Abort,Result)PCMD(Phase1,Stop,Result)PCMD(Phase1,Reset,Result);")]
+    [InlineData("PCMD(Phase1,Auto Pause,Result)PCMD(Phase1,Resume,Result);")]
+    [InlineData("POVR(Phase1,Abort,Result);")]
+    [InlineData("PXRQ(Phase1,Download Input Parameters,Data);")]
+    [InlineData("FSC(Ctl,?,?,ALL,List[Ctl.POS].Code=Code);")]
+    [InlineData("FSC(Ctl,10,0,INC,List[Ctl.POS].Code<>Code);")]
+    [InlineData("FAL(Ctl,10,0,ALL,List[Ctl.POS].Code,Code + 1);")]
+    public void Fixed_word_operands_are_not_tags(string rung)
+    {
+        var check = RungChecker.Check(rung, Phase);
+        Assert.True(check.Ok, string.Join(", ", check.UnknownTags));
+    }
+
+    [Fact]
+    public void Fixed_word_operands_still_report_typos()
+    {
+        Assert.Equal(["Strat"], RungChecker.Check("PCMD(Phase1,Strat,Result);", Phase).UnknownTags);
+        Assert.Equal(["Nope"], RungChecker.Check("FSC(Ctl,?,?,ALL,List[Ctl.POS].Code=Nope);", Phase).UnknownTags);
+        Assert.Equal(["Start"], RungChecker.Check("PCMD(Start,Start,Result);", Phase).UnknownTags); // the phase operand is a tag
+    }
 }

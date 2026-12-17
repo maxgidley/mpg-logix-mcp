@@ -55,7 +55,29 @@ public static class LogixInstructions
         ["SFR"] = [0, 1], // routine, step
         ["SFP"] = [0, 1],
         ["MSG"] = [], // the message tag is a tag
+        ["PXRQ"] = [1], // external request: Download Input Parameters, Upload All ... (many, several words)
     };
+
+    /// <summary>
+    /// Operand positions (0-based) that take one of a few fixed words rather than a tag, compared like
+    /// <see cref="IsSafetyChoice"/>. A word not in the list is still checked as a tag, so a typo is reported.
+    /// </summary>
+    private static readonly Dictionary<string, Dictionary<int, HashSet<string>>> ChoiceOperands = new(StringComparer.OrdinalIgnoreCase)
+    {
+        // PCMD(phase, command, result) and POVR(phase, command, result)
+        ["PCMD"] = new() { [1] = ["start", "stop", "hold", "restart", "abort", "reset", "pause", "autopause", "resume"] },
+        ["POVR"] = new() { [1] = ["hold", "stop", "abort"] },
+        // FAL(control, length, position, mode, dest, expression) and FSC(control, length, position, mode, expression)
+        ["FAL"] = new() { [3] = ["all", "inc"] },
+        ["FSC"] = new() { [3] = ["all", "inc"] },
+    };
+
+    /// <summary>Whether operand <paramref name="index"/> of <paramref name="instruction"/> is one of its fixed words rather than a tag.</summary>
+    public static bool IsChoice(string instruction, int index, string operand) =>
+        ChoiceOperands.TryGetValue(instruction, out var at) && at.TryGetValue(index, out var words) && words.Contains(Normalize(operand));
+
+    private static string Normalize(string operand) =>
+        new(operand.Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());
 
     /// <summary>GuardLogix safety instructions.</summary>
     public static readonly HashSet<string> SafetyInstructions = new(StringComparer.OrdinalIgnoreCase)
@@ -71,13 +93,13 @@ public static class LogixInstructions
     /// </summary>
     private static readonly HashSet<string> SafetyChoices =
     [
-        "emergencystop", "doormonitor", "lightcurtain", "enablependant", "safetymat", "twohandrunstation",
+        "emergencystop", "doormonitor", "lightcurtain", "enablependant", "safetymat", "safetygate", "twohandrunstation",
         "equivalentactivehigh", "equivalentactivelow", "complementary", "manual", "automatic",
     ];
 
     /// <summary>Whether an operand of a safety instruction is one of its fixed choices rather than a tag.</summary>
     public static bool IsSafetyChoice(string operand) =>
-        SafetyChoices.Contains(new string(operand.Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray()));
+        SafetyChoices.Contains(Normalize(operand));
 
     /// <summary>Operand positions that are expressions (identifiers inside may be functions and operators).</summary>
     public static readonly Dictionary<string, int[]> ExpressionOperands = new(StringComparer.OrdinalIgnoreCase)
@@ -85,7 +107,7 @@ public static class LogixInstructions
         ["CPT"] = [1],
         ["CMP"] = [0],
         ["FAL"] = [5],
-        ["FSC"] = [5],
+        ["FSC"] = [4], // FSC has no destination operand, so its expression comes one earlier than FAL's
     };
 
     /// <summary>Operators and functions that may appear inside expressions.</summary>

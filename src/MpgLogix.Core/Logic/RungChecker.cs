@@ -76,6 +76,10 @@ public static partial class RungChecker
                 if (!isAoi && i > 0 && LogixInstructions.SafetyInstructions.Contains(upper) && !scope.Tags.Contains(operand) && LogixInstructions.IsSafetyChoice(operand))
                     continue;
 
+                // Fixed words such as PCMD's Start or FSC's ALL mode.
+                if (!isAoi && !scope.Tags.Contains(operand) && LogixInstructions.IsChoice(upper, i, operand))
+                    continue;
+
                 var expression = !isAoi && LogixInstructions.ExpressionOperands.TryGetValue(upper, out var exprAt) && exprAt.Contains(i);
                 foreach (var tag in TagNames(operand, expression))
                     if (!scope.Tags.Contains(tag)) unknownTags.Add(tag);
