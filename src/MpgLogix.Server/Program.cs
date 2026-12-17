@@ -17,6 +17,7 @@ _ = Task.Run(() => MpgLogix.Server.Sessions.ProjectSessions.CleanStale(settings.
 builder.Services.AddSingleton(settings);
 builder.Services.AddSingleton<MpgLogix.Server.Sessions.ProjectSessions>();
 builder.Services.AddSingleton<MpgLogix.Server.Sessions.Confirmations>();
+builder.Services.AddSingleton<MpgLogix.Server.Sessions.Approvals>();
 var profiles = new MpgLogix.Server.Sessions.ModuleProfiles();
 profiles.Warm();
 builder.Services.AddSingleton(profiles);

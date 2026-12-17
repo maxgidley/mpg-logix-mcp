@@ -168,10 +168,12 @@ public static class EditTools
                  "online edit: by default the rungs stay pending in this project only (the controller does not have them). " +
                  "online=finalize sends them and they run at once; online=accept sends them as accepted edits that wait to be " +
                  "tested and assembled in Studio, and until then the program takes no further online imports. Both need the " +
-                 "server's live-writes setting and a confirmation token from a first call. Tags created online exist on the " +
+                 "server's live-writes setting and the engineer's approval in a form (or, where the form is off, a confirmation token from a first " +
+                 "call). Tags created online exist on the " +
                  "controller at once. Online edits only on the engineer's explicit request.")]
     public static async Task<RungEditResult> EditRungs(
-        ProjectSessions sessions, ServerSettings settings, Confirmations confirmations, IProgress<ProgressNotificationValue> progress,
+        McpServer server, ProjectSessions sessions, ServerSettings settings, Confirmations confirmations, Approvals approvals,
+        IProgress<ProgressNotificationValue> progress,
         [Description("Program name.")] string program,
         [Description("Ladder routine name.")] string routine,
         [Description("insert, replace or delete.")] string action,
@@ -256,6 +258,7 @@ public static class EditTools
             _ => throw new ToolException($"online '{online}' is not pending, accept or finalize."),
         };
         var toCreate = (tags ?? []).Where(t => !TagExists(s, t.Name, string.Equals(t.Scope?.Trim(), "Controller", StringComparison.OrdinalIgnoreCase) ? null : prog.Name)).ToList();
+        string? approvedBy = null;
         if (!s.IsOnline && (online is not null || confirm is not null))
             throw new ToolException("The project is offline, so online and confirm do not apply; offline edits change the working copy only. Nothing was changed.");
         if (s.IsOnline)
@@ -280,7 +283,6 @@ public static class EditTools
                 });
                 if (confirm is null)
                 {
-                    var token = confirmations.Issue(request);
                     var what = verb switch
                     {
                         "insert" => $"insert {newRungs.Count} rung(s) at {insertAt}",
@@ -293,14 +295,30 @@ public static class EditTools
                           $"Accepted edits can only be tested and assembled, or cancelled, in Studio (not by this server); until then Logix accepts no further online imports into {prog.Name}. ";
                     if (edits.Pending.Count > 0)
                         effect += $"Edits already pending in {prog.Name} go with it: {string.Join("; ", edits.Pending)}. ";
-                    return new RungEditResult("confirm", $"{prog.Name}/{before.Routine}", verb, total, total,
-                        newRungs.Select((r, i) => new RungInfo((int)insertAt + i, "new", r.Text, r.Comment)).ToList(), [], s.UnsavedChanges.ToList(),
-                        $"Online {mode} at {s.OnlinePath}: {what} in {prog.Name}/{before.Routine}" +
+                    var summary = $"Online {mode} at {s.OnlinePath}: {what} in {prog.Name}/{before.Routine}" +
                         (toCreate.Count > 0 ? $", creating tag(s) {string.Join(", ", toCreate.Select(t => t.Name))}" : "") +
-                        $". {effect}Nothing has been changed yet. To go ahead, call again with the same arguments and confirm=\"{token}\" " +
-                        $"(valid {Confirmations.Lifetime.TotalMinutes:0} minutes), only after the engineer approves.");
+                        $". {effect}" +
+                        string.Concat(newRungs.Select((r, i) => $"\nRung {insertAt + i}: {r.Text}"));
+                    var approval = await approvals.RequestAsync(server, $"Online rung edit ({mode})", summary, ct).ConfigureAwait(false);
+                    if (!approval.Approved)
+                    {
+                        var token = confirmations.Issue(request);
+                        return new RungEditResult("confirm", $"{prog.Name}/{before.Routine}", verb, total, total,
+                            newRungs.Select((r, i) => new RungInfo((int)insertAt + i, "new", r.Text, r.Comment)).ToList(), [], s.UnsavedChanges.ToList(),
+                            summary.Split('\n')[0] + $"Nothing has been changed yet. To go ahead, call again with the same arguments and confirm=\"{token}\" " +
+                            $"(valid {Confirmations.Lifetime.TotalMinutes:0} minutes), only after the engineer approves.");
+                    }
+                    approvedBy = approval.By;
                 }
-                if (confirmations.Redeem(confirm, request) is { } refused) throw new ToolException(refused + " Nothing was changed.");
+                else if (confirmations.Redeem(confirm, request) is { } refused) throw new ToolException(refused + " Nothing was changed.");
+            }
+            else if (toCreate.Count > 0)
+            {
+                // Pending rungs stay in the project, but tags created online exist on the controller at once.
+                approvedBy = (await approvals.RequestAsync(server, "Create tags on the controller",
+                    $"Create tag(s) {string.Join(", ", toCreate.Select(t => $"{t.Name} ({t.DataType})"))} on the controller at {s.OnlinePath}, " +
+                    $"for a pending rung edit in {prog.Name}/{before.Routine}. The tags exist on the controller at once; the rungs stay pending in the project.",
+                    ct).ConfigureAwait(false)).By;
             }
         }
 
@@ -352,7 +370,7 @@ public static class EditTools
         var expected = total - (int)remove + newRungs.Count;
         var shown = verb == "delete" ? [] : after.Rungs!.Take(newRungs.Count).ToList();
         var status = after.Total == expected ? "applied" : "applied-check";
-        if (s.IsOnline) ActivityLog.Write($"online rung edit ({mode})", s.OnlinePath, s.Name, label + (createdTags.Count > 0 ? $"; created tags {string.Join(", ", createdTags)}" : ""));
+        if (s.IsOnline) ActivityLog.Write($"online rung edit ({mode})", s.OnlinePath, s.Name, label + (createdTags.Count > 0 ? $"; created tags {string.Join(", ", createdTags)}" : "") + OnlineTools.Approved(approvedBy));
         return new RungEditResult(status, $"{prog.Name}/{before.Routine}", verb, total, after.Total, shown, createdTags, s.UnsavedChanges.ToList(),
             (status == "applied" ? $"Done: {label}." : $"The SDK accepted the edit, but the routine has {after.Total} rungs, not the expected {expected}; check it.") +
             (!s.IsOnline ? SaveHint

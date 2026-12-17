@@ -29,6 +29,7 @@ public sealed record ControllerActions(
     bool LiveWrites,
     bool Download,
     bool ConfirmationRequired,
+    string ApprovalForm,
     string? Notice);
 
 /// <summary>Outcome of asking the SDK service for the controller types of one version.</summary>
@@ -45,7 +46,7 @@ public static class StatusTool
                  "checkSdk=true also asks the SDK service for the controller types of the newest installed version " +
                  "(a few seconds), which proves the SDK answers.")]
     public static async Task<StatusResult> Status(
-        ServerSettings settings,
+        McpServer server, ServerSettings settings,
         [Description("Also call the SDK service to prove it answers (default false).")] bool checkSdk = false,
         CancellationToken ct = default)
     {
@@ -79,6 +80,11 @@ public static class StatusTool
                 LiveWrites: settings.EnableLiveWrites,
                 Download: settings.EnableDownload,
                 ConfirmationRequired: true,
+                ApprovalForm: settings.SkipApprovalPrompt
+                    ? $"off ({ServerSettings.SkipApprovalPromptVariable} is on): downloads, mode changes and accepted or finalized online edits use a confirmation token; tag writes and tests are not asked"
+                    : server.ClientCapabilities?.Elicitation is null
+                        ? "this MCP client cannot show forms: downloads, mode changes and accepted or finalized online edits use a confirmation token; tag writes and tests are not asked"
+                        : "on: the engineer approves every controller change in a form (name and Approve)",
                 // Only spoken when the Echo-only check is off, so nobody goes online with a real controller unaware.
                 Notice: settings.EchoOnly ? null : "Echo-only check is OFF: real controllers allowed."),
             WorkDirectory: settings.WorkDirectory,

@@ -23,6 +23,7 @@ param(
     [string]$Name = 'mpg-logix',
     [switch]$EnableLiveWrites,
     [switch]$EnableDownload,
+    [switch]$SkipApprovalPrompt,
     [switch]$SkipRegister,
     [switch]$SkipTests
 )
@@ -86,6 +87,7 @@ $envArgs = @()
 $envJson = @()
 if ($EnableLiveWrites) { $envArgs += @('-e', 'MPG_LOGIX_ENABLE_LIVE_WRITES=1'); $envJson += '"MPG_LOGIX_ENABLE_LIVE_WRITES": "1"' }
 if ($EnableDownload) { $envArgs += @('-e', 'MPG_LOGIX_ENABLE_DOWNLOAD=1'); $envJson += '"MPG_LOGIX_ENABLE_DOWNLOAD": "1"' }
+if ($SkipApprovalPrompt) { $envArgs += @('-e', 'MPG_LOGIX_SKIP_APPROVAL_PROMPT=1'); $envJson += '"MPG_LOGIX_SKIP_APPROVAL_PROMPT": "1"' }
 
 if (-not $SkipRegister) {
     Step 'Registering with Claude Code'

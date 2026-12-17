@@ -41,14 +41,14 @@ public class TestOnEchoTests
     [Fact]
     public async Task Download_is_refused_while_the_setting_is_off()
     {
-        var ex = await Assert.ThrowsAsync<ToolException>(() => OnlineTools.Download(new ProjectSessions(Settings()), Settings(), new Confirmations(), new Progress<ProgressNotificationValue>()));
+        var ex = await Assert.ThrowsAsync<ToolException>(() => OnlineTools.Download(null!, new ProjectSessions(Settings()), Settings(), new Confirmations(), new Approvals(Settings()), new Progress<ProgressNotificationValue>()));
         Assert.Contains(ServerSettings.DownloadVariable, ex.Message);
     }
 
     [Fact]
     public async Task Download_then_run_needs_live_writes_too()
     {
-        var ex = await Assert.ThrowsAsync<ToolException>(() => OnlineTools.Download(new ProjectSessions(Settings(download: true)), Settings(download: true), new Confirmations(), new Progress<ProgressNotificationValue>(), thenRun: true));
+        var ex = await Assert.ThrowsAsync<ToolException>(() => OnlineTools.Download(null!, new ProjectSessions(Settings(download: true)), Settings(download: true), new Confirmations(), new Approvals(Settings()), new Progress<ProgressNotificationValue>(), thenRun: true));
         Assert.Contains(ServerSettings.LiveWritesVariable, ex.Message);
     }
 
@@ -56,9 +56,9 @@ public class TestOnEchoTests
     public async Task Mode_changes_and_tests_are_refused_while_live_writes_are_off()
     {
         var sessions = new ProjectSessions(Settings());
-        var mode = await Assert.ThrowsAsync<ToolException>(() => OnlineTools.SetMode(sessions, Settings(), new Confirmations(), "run"));
+        var mode = await Assert.ThrowsAsync<ToolException>(() => OnlineTools.SetMode(null!, sessions, Settings(), new Confirmations(), new Approvals(Settings()), "run"));
         Assert.Contains(ServerSettings.LiveWritesVariable, mode.Message);
-        var test = await Assert.ThrowsAsync<ToolException>(() => OnlineTools.TestOnEcho(sessions, Settings(), new Progress<ProgressNotificationValue>(), [new TestStep()]));
+        var test = await Assert.ThrowsAsync<ToolException>(() => OnlineTools.TestOnEcho(null!, sessions, Settings(), new Approvals(Settings()), new Progress<ProgressNotificationValue>(), [new TestStep()]));
         Assert.Contains(ServerSettings.LiveWritesVariable, test.Message);
     }
 }

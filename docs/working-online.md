@@ -14,7 +14,7 @@ refused unless:
 To work with real controllers, set `MPG_LOGIX_ECHO_ONLY=0` (or `false`, `off`, `no`) in the server registration and
 restart Claude. `logix_status` then shows "Echo-only check is OFF: real controllers allowed." The other settings
 still apply: tag writes, online edits and mode changes need `MPG_LOGIX_ENABLE_LIVE_WRITES`, downloads need
-`MPG_LOGIX_ENABLE_DOWNLOAD`, and the confirmation steps stay. `logix_test_on_echo` never runs on anything but Echo.
+`MPG_LOGIX_ENABLE_DOWNLOAD`, and the approval form (or confirmation token) stays. `logix_test_on_echo` never runs on anything but Echo.
 
 ## Getting online
 
@@ -71,8 +71,10 @@ controller in Run is switched to Program first (Logix doesn't download to a runn
 
 `logix_set_mode` switches between Run, Program and Test.
 
-Both take a confirmation: the first call describes what will happen and returns a token, the second call with the
-token does it.
+Both ask you to approve in a form first (your name and Approve), as do tag writes, tests and online edits that are
+accepted or finalized. With `MPG_LOGIX_SKIP_APPROVAL_PROMPT=1`, or in a client that can't show forms, downloads and
+mode changes take a confirmation instead: the first call describes what will happen and returns a token, the second
+call with the token does it.
 
 ## Tests on Echo
 

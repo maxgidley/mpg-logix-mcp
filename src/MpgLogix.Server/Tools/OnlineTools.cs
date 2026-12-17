@@ -216,13 +216,24 @@ public static partial class OnlineTools
                  "so the tag is read, the members changed, and the whole tag written back, which undoes anything the " +
                  "controller changed in that tag in between (about a second). Several members of one tag share one " +
                  "rewrite. Values are checked first and read back after. Off unless the server's live-writes setting is " +
-                 "on. This changes the running controller: only on the engineer's explicit request.")]
-    public static async Task<TagWriteResult> WriteTags(
-        ProjectSessions sessions, ServerSettings settings,
+                 "on. The engineer approves the writes in a form first (unless the form is off). This changes the running " +
+                 "controller: only on the engineer's explicit request.")]
+    public static Task<TagWriteResult> WriteTags(
+        McpServer server, ProjectSessions sessions, ServerSettings settings, Approvals approvals,
         [Description("Tags and values, e.g. {tag: \"Motor1.Speed\", value: \"12.5\"}.")] TagValueInput[] values,
         [Description("Program whose tags are looked up first; omit for controller scope.")] string? program = null,
         [Description("Allow member, element and bit writes by rewriting the whole tag (default false).")] bool rewriteWholeTag = false,
-        CancellationToken ct = default)
+        CancellationToken ct = default) =>
+        WriteTagsCoreAsync(sessions, settings, values, program, rewriteWholeTag,
+            summary => approvals.RequestAsync(server, "Write tag values on the controller", summary, ct), ct);
+
+    /// <summary>
+    /// Writes tag values. Everything is checked first; then <paramref name="approve"/>, if given, is asked with a summary
+    /// of the writes (it throws when the engineer does not approve). A test passes null: it asked once for the whole test.
+    /// </summary>
+    internal static async Task<TagWriteResult> WriteTagsCoreAsync(
+        ProjectSessions sessions, ServerSettings settings, TagValueInput[] values, string? program, bool rewriteWholeTag,
+        Func<string, Task<Approval>>? approve, CancellationToken ct)
     {
         if (!settings.EnableLiveWrites)
             throw new ToolException($"Live tag writes are turned off. They are turned on with {ServerSettings.LiveWritesVariable}=1 in this server's settings (then restart it).");
@@ -246,6 +257,18 @@ public static partial class OnlineTools
             var group = groups.FindIndex(g => g.Tag.XPath == r.XPath);
             if (group < 0) groups.Add((r, [(v, r, value)]));
             else groups[group].Edits.Add((v, r, value));
+        }
+
+        string? approvedBy = null;
+        if (approve is not null)
+        {
+            var list = string.Join("; ", values.Select(v => $"{v.Tag} := {v.Value}"));
+            var rewrites = groups.Where(g => g.Edits.Any(e => e.Path.Member.Length > 0) || g.Tag.Kind is not (ReadKind.Atomic or ReadKind.String))
+                                 .Select(g => g.Tag.Base).ToList();
+            var summary = $"Write {values.Length} value(s) on the running controller at {s.OnlinePath} ({s.Name}): {list}." +
+                (rewrites.Count > 0 ? $" These tags are read and written back whole, undoing anything the controller changes in them meanwhile (about a second): {string.Join(", ", rewrites)}." : "") +
+                " The logic may act on the new values at once.";
+            approvedBy = (await approve(summary).ConfigureAwait(false)).By;
         }
 
         var writes = new List<TagWrite>();
@@ -286,11 +309,11 @@ public static partial class OnlineTools
             }
             catch (Exception ex) when (ex is not OperationCanceledException and not ToolException)
             {
-                LogWrites(s, writes);
+                LogWrites(s, writes, approvedBy);
                 throw new ToolException($"Writing {string.Join(", ", edits.Select(e => e.Input.Tag))} failed: {(ex is LayoutException ? ex.Message : SdkErrors.Describe(ex))} {done}", ex);
             }
         }
-        LogWrites(s, writes);
+        LogWrites(s, writes, approvedBy);
         return new TagWriteResult(writes, notes, $"Wrote {writes.Count} value(s) on the controller at {s.OnlinePath}.");
     }
 
@@ -410,10 +433,13 @@ public static partial class OnlineTools
 
     // ── helpers ───────────────────────────────────────────────────────────────
 
-    private static void LogWrites(ProjectSession s, IEnumerable<TagWrite> writes)
+    private static void LogWrites(ProjectSession s, IEnumerable<TagWrite> writes, string? approvedBy)
     {
-        foreach (var w in writes) ActivityLog.Write("write tag", s.OnlinePath, s.Name, $"{w.Tag}: {w.Before} -> {w.After}");
+        foreach (var w in writes) ActivityLog.Write("write tag", s.OnlinePath, s.Name, $"{w.Tag}: {w.Before} -> {w.After}" + Approved(approvedBy));
     }
+
+    /// <summary>"; approved by NAME" for the activity log, or nothing when no form was filled in.</summary>
+    internal static string Approved(string? by) => by is null ? "" : $"; approved by {by}";
 
     private static async Task<ProjectSession> RequireOnlineAsync(ProjectSessions sessions, CancellationToken ct)
     {

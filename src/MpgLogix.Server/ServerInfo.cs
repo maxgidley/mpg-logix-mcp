@@ -26,10 +26,14 @@ internal static class ServerInfo
         logix_save_project.
         Anything that changes a controller (tag writes, online rung edits, downloads, mode
         changes, tests) is done only on the engineer's explicit request, and only when the
-        server's settings allow it. Downloads, mode changes and online rung edits that are
-        accepted or finalized take two calls: the first returns a summary and a confirmation
-        token; show the summary to the engineer and repeat the call with that token only after
-        they approve. Online rung edits are pending (in the project only) by default.
+        server's settings allow it. Before any controller change the server asks the engineer
+        to approve it in a form (their name and an Approve tick). If they decline or cancel,
+        nothing is changed: do not call again unless they ask. When the form is turned off or
+        the client cannot show it, downloads, mode changes and online rung edits that are
+        accepted or finalized take two calls instead: the first returns a summary and a
+        confirmation token; show the summary to the engineer and repeat the call with that
+        token only after they approve. Online rung edits are pending (in the project only) by
+        default.
         After a download, save the project: the controller only goes online again with that
         exact file.
         """;

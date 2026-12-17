@@ -15,6 +15,12 @@ namespace MpgLogix.Core;
 /// <c>MPG_LOGIX_ECHO_ONLY</c>: online work is limited to FactoryTalk Logix Echo emulated controllers.
 /// On by default; only an explicit 0/false/off/no turns it off.
 /// </param>
+/// <param name="SkipApprovalPrompt">
+/// <c>MPG_LOGIX_SKIP_APPROVAL_PROMPT</c>: turns off the approval form the engineer fills in (name and Approve) before
+/// anything that changes a controller. Off by default. When on, downloads, mode changes and online rung edits that
+/// are accepted or finalized go back to the two-call confirmation token, and tag writes and tests run without asking.
+/// The live-writes, download and Echo-only settings apply either way.
+/// </param>
 /// <param name="WorkDirectory">
 /// <c>MPG_LOGIX_WORK_DIR</c>: where working copies of opened projects are kept.
 /// Default <c>%LOCALAPPDATA%\mpg-logix-mcp\work</c>.
@@ -23,12 +29,14 @@ public sealed record ServerSettings(
     bool EnableLiveWrites,
     bool EnableDownload,
     bool EchoOnly,
-    string WorkDirectory)
+    string WorkDirectory,
+    bool SkipApprovalPrompt = false)
 {
     public const string LiveWritesVariable = "MPG_LOGIX_ENABLE_LIVE_WRITES";
     public const string DownloadVariable = "MPG_LOGIX_ENABLE_DOWNLOAD";
     public const string EchoOnlyVariable = "MPG_LOGIX_ECHO_ONLY";
     public const string WorkDirectoryVariable = "MPG_LOGIX_WORK_DIR";
+    public const string SkipApprovalPromptVariable = "MPG_LOGIX_SKIP_APPROVAL_PROMPT";
 
     /// <summary>Folder under <c>%LOCALAPPDATA%</c> that holds the server's own files.</summary>
     public static string DefaultDataDirectory =>
@@ -47,7 +55,8 @@ public sealed record ServerSettings(
             EchoOnly: !IsFalse(lookup(EchoOnlyVariable)),
             WorkDirectory: string.IsNullOrWhiteSpace(work)
                 ? Path.Combine(DefaultDataDirectory, "work")
-                : Path.GetFullPath(work.Trim()));
+                : Path.GetFullPath(work.Trim()),
+            SkipApprovalPrompt: IsTrue(lookup(SkipApprovalPromptVariable)));
     }
 
     private static bool IsTrue(string? value) =>
